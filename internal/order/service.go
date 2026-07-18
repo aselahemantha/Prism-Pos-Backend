@@ -23,6 +23,7 @@ type CreateOrderItemInput struct {
 
 type CreateOrderInput struct {
 	TerminalID    uuid.UUID              `json:"terminal_id" binding:"required"`
+	CustomerID    *uuid.UUID             `json:"customer_id,omitempty"`
 	Notes         string                 `json:"notes"`
 	DiscountType  string                 `json:"discount_type"`
 	DiscountValue float64                `json:"discount_value"`
@@ -90,6 +91,7 @@ func (s *orderService) CreateOrder(storeID uuid.UUID, userID uuid.UUID, input Cr
 	ord := &Order{
 		TerminalID:    input.TerminalID,
 		UserID:        userID,
+		CustomerID:    input.CustomerID,
 		OrderNumber:   generateOrderNumber(),
 		Status:        orderStatus,
 		DiscountType:  input.DiscountType,
@@ -350,6 +352,7 @@ func (s *orderService) UpdateOrder(storeID uuid.UUID, orderID uuid.UUID, input C
 		ord.TotalAmount = orderSubtotal - orderDiscount
 		ord.Notes = input.Notes
 		ord.ClientID = input.ClientID
+		ord.CustomerID = input.CustomerID
 		ord.Items = items
 		ord.SyncVersion++
 
@@ -459,6 +462,30 @@ func (s *orderService) ProcessPayment(storeID uuid.UUID, orderID uuid.UUID, inpu
 			ord.ChangeAmount = totalPaid - ord.TotalAmount
 			ord.Status = StatusCompleted
 			ord.SyncVersion++
+
+			// Award loyalty points to the customer if present
+			if ord.CustomerID != nil && *ord.CustomerID != uuid.Nil {
+				var cust struct {
+					ID            uuid.UUID
+					LoyaltyPoints int
+					LoyaltyTier   string
+				}
+				if err := tx.Table("customers").Where("id = ? AND deleted_at IS NULL", *ord.CustomerID).First(&cust).Error; err == nil {
+					newPoints := cust.LoyaltyPoints + int(ord.TotalAmount)
+					newTier := "BRONZE"
+					if newPoints >= 500 {
+						newTier = "GOLD"
+					} else if newPoints >= 100 {
+						newTier = "SILVER"
+					}
+					tx.Table("customers").Where("id = ?", cust.ID).Updates(map[string]interface{}{
+						"loyalty_points": newPoints,
+						"loyalty_tier":   newTier,
+						"sync_version":   gorm.Expr("sync_version + 1"),
+						"updated_at":     time.Now(),
+					})
+				}
+			}
 
 			// 2. Adjust inventory for all items using atomic transaction repository
 			txInvRepo := s.inventoryRepo.WithTx(tx)
@@ -660,6 +687,33 @@ func (s *orderService) VoidOrder(storeID uuid.UUID, orderID uuid.UUID) (*Order, 
 			// Mark payments as refunded/voided
 			if err := tx.Table("payments").Where("order_id = ?", orderID).Update("status", "REFUNDED").Error; err != nil {
 				return err
+			}
+
+			// Deduct loyalty points from the customer if present
+			if ord.CustomerID != nil && *ord.CustomerID != uuid.Nil {
+				var cust struct {
+					ID            uuid.UUID
+					LoyaltyPoints int
+					LoyaltyTier   string
+				}
+				if err := tx.Table("customers").Where("id = ? AND deleted_at IS NULL", *ord.CustomerID).First(&cust).Error; err == nil {
+					newPoints := cust.LoyaltyPoints - int(ord.TotalAmount)
+					if newPoints < 0 {
+						newPoints = 0
+					}
+					newTier := "BRONZE"
+					if newPoints >= 500 {
+						newTier = "GOLD"
+					} else if newPoints >= 100 {
+						newTier = "SILVER"
+					}
+					tx.Table("customers").Where("id = ?", cust.ID).Updates(map[string]interface{}{
+						"loyalty_points": newPoints,
+						"loyalty_tier":   newTier,
+						"sync_version":   gorm.Expr("sync_version + 1"),
+						"updated_at":     time.Now(),
+					})
+				}
 			}
 		}
 

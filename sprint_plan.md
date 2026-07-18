@@ -60,10 +60,10 @@ This document outlines the detailed execution plan for Phase 1 (Base Module) of 
 ---
 
 ## Sprint 6 — Reports + Polish (Week 6)
-- [ ] **Daily Sales Reports**: High-level aggregated statistics per branch.
-- [ ] **Top Products Report**: Quantify popular items.
-- [ ] **Inventory Valuation**: Financial stock calculation reporting.
-- [ ] **CRM Module**: Manage customer profile and basic loyalty levels.
-- [ ] **Store Settings Module**: Custom tax defaults and receipt template settings.
-- [ ] **Swagger Documentation**: Complete API endpoint details mapping.
-- [ ] **Unit & Integration Tests**: Verify GORM schemas, controllers, and database interfaces.
+- [x] **Daily Sales Reports**: High-level aggregated statistics per branch.
+- [x] **Top Products Report**: Quantify popular items.
+- [x] **Inventory Valuation**: Financial stock calculation reporting.
+- [x] **CRM Module**: Manage customer profile and basic loyalty levels.
+- [x] **Store Settings Module**: Custom tax defaults and receipt template settings.
+- [x] **Swagger Documentation**: Complete API endpoint details mapping.
+- [x] **Unit & Integration Tests**: Verify GORM schemas, controllers, and database interfaces.

@@ -221,6 +221,83 @@ func (s *syncService) Push(storeID uuid.UUID, userID uuid.UUID, terminalID uuid.
 				}
 			}
 
+			// Handle loyalty points update on sync push
+			if !orderExists && isNewCompleted {
+				if pushedOrd.CustomerID != nil && *pushedOrd.CustomerID != uuid.Nil {
+					var cust struct {
+						ID            uuid.UUID
+						LoyaltyPoints int
+						LoyaltyTier   string
+					}
+					if err := tx.Table("customers").Where("id = ? AND deleted_at IS NULL", *pushedOrd.CustomerID).First(&cust).Error; err == nil {
+						newPoints := cust.LoyaltyPoints + int(pushedOrd.TotalAmount)
+						newTier := "BRONZE"
+						if newPoints >= 500 {
+							newTier = "GOLD"
+						} else if newPoints >= 100 {
+							newTier = "SILVER"
+						}
+						tx.Table("customers").Where("id = ?", cust.ID).Updates(map[string]interface{}{
+							"loyalty_points": newPoints,
+							"loyalty_tier":   newTier,
+							"sync_version":   gorm.Expr("sync_version + 1"),
+							"updated_at":     time.Now(),
+						})
+					}
+				}
+			} else if orderExists {
+				if wasCompleted && isNewVoided {
+					if existingOrder.CustomerID != nil && *existingOrder.CustomerID != uuid.Nil {
+						var cust struct {
+							ID            uuid.UUID
+							LoyaltyPoints int
+							LoyaltyTier   string
+						}
+						if err := tx.Table("customers").Where("id = ? AND deleted_at IS NULL", *existingOrder.CustomerID).First(&cust).Error; err == nil {
+							newPoints := cust.LoyaltyPoints - int(existingOrder.TotalAmount)
+							if newPoints < 0 {
+								newPoints = 0
+							}
+							newTier := "BRONZE"
+							if newPoints >= 500 {
+								newTier = "GOLD"
+							} else if newPoints >= 100 {
+								newTier = "SILVER"
+							}
+							tx.Table("customers").Where("id = ?", cust.ID).Updates(map[string]interface{}{
+								"loyalty_points": newPoints,
+								"loyalty_tier":   newTier,
+								"sync_version":   gorm.Expr("sync_version + 1"),
+								"updated_at":     time.Now(),
+							})
+						}
+					}
+				} else if !wasCompleted && isNewCompleted {
+					if pushedOrd.CustomerID != nil && *pushedOrd.CustomerID != uuid.Nil {
+						var cust struct {
+							ID            uuid.UUID
+							LoyaltyPoints int
+							LoyaltyTier   string
+						}
+						if err := tx.Table("customers").Where("id = ? AND deleted_at IS NULL", *pushedOrd.CustomerID).First(&cust).Error; err == nil {
+							newPoints := cust.LoyaltyPoints + int(pushedOrd.TotalAmount)
+							newTier := "BRONZE"
+							if newPoints >= 500 {
+								newTier = "GOLD"
+							} else if newPoints >= 100 {
+								newTier = "SILVER"
+							}
+							tx.Table("customers").Where("id = ?", cust.ID).Updates(map[string]interface{}{
+								"loyalty_points": newPoints,
+								"loyalty_tier":   newTier,
+								"sync_version":   gorm.Expr("sync_version + 1"),
+								"updated_at":     time.Now(),
+							})
+						}
+					}
+				}
+			}
+
 			// 3. Update SyncVersion (Client wins for Orders: we increment version)
 			newSyncVersion := int64(1)
 			if orderExists {

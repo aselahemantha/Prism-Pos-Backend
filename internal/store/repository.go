@@ -17,6 +17,8 @@ type Repository interface {
 	ListByCompany(companyID uuid.UUID) ([]Store, error)
 	Update(st *Store) error
 	Delete(id uuid.UUID) error
+	GetSettings(storeID uuid.UUID) (*StoreSetting, error)
+	UpsertSettings(settings *StoreSetting) error
 }
 
 type gormRepository struct {
@@ -52,4 +54,25 @@ func (r *gormRepository) Update(st *Store) error {
 
 func (r *gormRepository) Delete(id uuid.UUID) error {
 	return r.db.Delete(&Store{}, "id = ?", id).Error
+}
+
+func (r *gormRepository) GetSettings(storeID uuid.UUID) (*StoreSetting, error) {
+	var settings StoreSetting
+	err := r.db.First(&settings, "store_id = ?", storeID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return &settings, err
+}
+
+func (r *gormRepository) UpsertSettings(settings *StoreSetting) error {
+	var count int64
+	err := r.db.Model(&StoreSetting{}).Where("store_id = ?", settings.StoreID).Count(&count).Error
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return r.db.Model(&StoreSetting{}).Where("store_id = ?", settings.StoreID).Updates(settings).Error
+	}
+	return r.db.Create(settings).Error
 }

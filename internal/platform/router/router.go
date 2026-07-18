@@ -6,10 +6,12 @@ import (
 	"prism-pos/internal/auth"
 	"prism-pos/internal/catalog"
 	"prism-pos/internal/company"
+	"prism-pos/internal/crm"
 	"prism-pos/internal/inventory"
 	"prism-pos/internal/order"
 	"prism-pos/internal/platform/config"
 	"prism-pos/internal/platform/middleware"
+	"prism-pos/internal/report"
 	"prism-pos/internal/store"
 	"prism-pos/internal/sync"
 	"prism-pos/internal/terminal"
@@ -82,6 +84,14 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, rdb *redis.Client) *gin.Engine
 	syncService := sync.NewService(syncRepo, inventoryRepo, queuePublisher, orderEventPublisher)
 	syncHandler := sync.NewHandler(syncService)
 
+	crmRepo := crm.NewRepository(db)
+	crmService := crm.NewService(crmRepo)
+	crmHandler := crm.NewHandler(crmService)
+
+	reportRepo := report.NewRepository(db)
+	reportService := report.NewService(reportRepo)
+	reportHandler := report.NewHandler(reportService)
+
 	// API version v1 group
 	v1 := r.Group("/api/v1")
 	{
@@ -94,12 +104,14 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, rdb *redis.Client) *gin.Engine
 		rbacMiddleware := auth.RequirePermissions
 
 		company.RegisterRoutes(v1, companyHandler, authMiddleware, rbacMiddleware, cfg)
-		store.RegisterRoutes(v1, storeHandler, authMiddleware, rbacMiddleware, cfg)
+		store.RegisterRoutes(v1, storeHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		terminal.RegisterRoutes(v1, terminalHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		catalog.RegisterRoutes(v1, catalogHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		inventory.RegisterRoutes(v1, inventoryHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		order.RegisterRoutes(v1, orderHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		sync.RegisterRoutes(v1, syncHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
+		crm.RegisterRoutes(v1, crmHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
+		report.RegisterRoutes(v1, reportHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 
 		v1.GET("/ping", func(c *gin.Context) {
 			c.JSON(http.StatusOK, response.Success("pong", nil))

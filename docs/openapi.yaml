@@ -1,0 +1,654 @@
+openapi: 3.0.3
+info:
+  title: Prism POS API
+  description: API Documentation for Phase 1 of the Prism POS Backend (Base Module)
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+paths:
+  /auth/register:
+    post:
+      summary: Register a new organization/company administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company_name, name, email, password]
+              properties:
+                company_name: { type: string }
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '201':
+          description: User registered successfully
+
+  /auth/login:
+    post:
+      summary: Authenticate user and return JWT access/refresh tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Logged in successfully
+
+  /auth/refresh:
+    post:
+      summary: Refresh access token using a valid refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: Tokens rotated successfully
+
+  /auth/logout:
+    post:
+      summary: Invalidate user session and logout
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Logged out successfully
+
+  /auth/invite:
+    post:
+      summary: Invite staff members to join the company or store
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role_id]
+              properties:
+                email: { type: string, format: email }
+                role_id: { type: string, format: uuid }
+                store_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Invite sent successfully
+
+  /companies:
+    get:
+      summary: Get details of the active user's company
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Company details
+    put:
+      summary: Update company details
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: Company updated successfully
+
+  /stores:
+    post:
+      summary: Create a new branch store location
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                address: { type: string }
+                phone: { type: string }
+      responses:
+        '201':
+          description: Store created successfully
+    get:
+      summary: List all stores under the company
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: List of stores
+
+  /stores/{id}:
+    get:
+      summary: Get details of a specific store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Store details
+    put:
+      summary: Update branch store details
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                address: { type: string }
+                phone: { type: string }
+                status: { type: string, enum: [active, inactive] }
+      responses:
+        '200':
+          description: Store updated
+    delete:
+      summary: Delete branch store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Store soft deleted
+
+  /stores/settings:
+    get:
+      summary: Retrieve configurations/settings of the active store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Store configurations retrieved
+    put:
+      summary: Update settings of the active store branch
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tax_rate_default: { type: number, format: float }
+                receipt_header: { type: string }
+                receipt_footer: { type: string }
+                receipt_logo_url: { type: string }
+                currency: { type: string }
+      responses:
+        '200':
+          description: Settings updated successfully
+
+  /terminals:
+    post:
+      summary: Register a new POS terminal device
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, store_id]
+              properties:
+                name: { type: string }
+                store_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Terminal registered
+    get:
+      summary: List all terminals registered under the store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of terminals
+
+  /categories:
+    post:
+      summary: Create a product category
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                parent_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Category created
+    get:
+      summary: List all categories for the company
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: List of categories
+
+  /products:
+    post:
+      summary: Create a master catalog product
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, sku, price]
+              properties:
+                name: { type: string }
+                sku: { type: string }
+                barcode: { type: string }
+                description: { type: string }
+                price: { type: number }
+                cost_price: { type: number }
+                tax_rate: { type: number }
+                category_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Product created
+    get:
+      summary: List all products (merging active store overrides if store header is supplied)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of products
+
+  /products/{id}/overrides:
+    post:
+      summary: Upsert price, tax or availability overrides for a specific branch
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_id]
+              properties:
+                store_id: { type: string, format: uuid }
+                price: { type: number }
+                tax_rate: { type: number }
+                is_available: { type: boolean }
+      responses:
+        '200':
+          description: Override configured successfully
+
+  /inventory:
+    get:
+      summary: Get inventory levels for store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Store stock details
+
+  /inventory/adjust:
+    post:
+      summary: Log manual stock adjustments
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_id, quantity, type]
+              properties:
+                product_id: { type: string, format: uuid }
+                quantity: { type: number }
+                type: { type: string, enum: [receive, adjustment, damage, return] }
+                reason: { type: string }
+      responses:
+        '200':
+          description: Stock adjusted successfully
+
+  /orders:
+    post:
+      summary: Create or save draft order
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terminal_id, items]
+              properties:
+                terminal_id: { type: string, format: uuid }
+                customer_id: { type: string, format: uuid }
+                notes: { type: string }
+                discount_type: { type: string }
+                discount_value: { type: number }
+                client_id: { type: string }
+                status: { type: string, enum: [ACTIVE, DRAFT] }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [product_id, quantity]
+                    properties:
+                      product_id: { type: string, format: uuid }
+                      quantity: { type: number }
+                      discount_type: { type: string }
+                      discount_value: { type: number }
+      responses:
+        '201':
+          description: Order created successfully
+    get:
+      summary: List store orders
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: List of orders
+
+  /orders/{id}/pay:
+    post:
+      summary: Process transaction payments against an active order
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, method]
+              properties:
+                amount: { type: number }
+                method: { type: string, enum: [CASH, CARD] }
+      responses:
+        '200':
+          description: Payment processed
+
+  /orders/{id}/void:
+    post:
+      summary: Void an active or completed order
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Order voided successfully
+
+  /customers:
+    post:
+      summary: Create a customer profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string }
+      responses:
+        '201':
+          description: Customer created
+    get:
+      summary: List company customers
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: List of customers
+
+  /customers/{id}:
+    get:
+      summary: Get details of a customer
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Customer profile
+    put:
+      summary: Update customer profile and loyalty points
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                email: { type: string }
+                phone: { type: string }
+                loyalty_points: { type: integer }
+      responses:
+        '200':
+          description: Customer updated
+    delete:
+      summary: Delete customer profile
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Customer deleted
+
+  /reports/daily-sales:
+    get:
+      summary: Aggregated sales report for active store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: start_date
+          in: query
+          required: false
+          schema: { type: string }
+        - name: end_date
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Daily sales summary
+
+  /reports/top-products:
+    get:
+      summary: Top selling products inside branch store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: start_date
+          in: query
+          required: false
+          schema: { type: string }
+        - name: end_date
+          in: query
+          required: false
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Popular products list
+
+  /reports/inventory-valuation:
+    get:
+      summary: Cost vs Retail inventory financial valuation
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Valuation summary
+
+  /sync/pull:
+    get:
+      summary: Pull database changes since last synced version (device synchronization)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: last_version
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Server changes packet
+
+  /sync/push:
+    post:
+      summary: Reconcile offline transactions batch idempotently
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orders]
+              properties:
+                orders:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Offline orders synchronized successfully
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -23,6 +23,7 @@ type Order struct {
 	common.BaseModel
 	TerminalID     uuid.UUID   `gorm:"type:uuid;index;not null" json:"terminal_id"`
 	UserID         uuid.UUID   `gorm:"type:uuid;index;not null" json:"user_id"` // Cashier ID
+	CustomerID     *uuid.UUID  `gorm:"type:uuid;index" json:"customer_id,omitempty"`
 	OrderNumber    string      `gorm:"size:100;uniqueIndex;not null" json:"order_number"`
 	Status         string      `gorm:"size:50;default:'ACTIVE';index" json:"status"`
 	Subtotal       float64     `gorm:"type:numeric(10,2);default:0.0;not null" json:"subtotal"`

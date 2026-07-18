@@ -201,3 +201,64 @@ func (h *Handler) DeleteStore(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.Success("Store deleted successfully", nil))
 }
+
+type UpdateSettingsRequest struct {
+	TaxRateDefault float64 `json:"tax_rate_default"`
+	ReceiptHeader  string  `json:"receipt_header"`
+	ReceiptFooter  string  `json:"receipt_footer"`
+	ReceiptLogoURL string  `json:"receipt_logo_url"`
+	Currency       string  `json:"currency"`
+}
+
+func (h *Handler) GetSettings(c *gin.Context) {
+	storeIDRaw, exists := c.Get("store_id")
+	if !exists {
+		c.JSON(http.StatusBadRequest, apierror.JSONResponse(
+			apierror.New("BAD_REQUEST", "Store scope is required for settings", nil),
+		))
+		return
+	}
+	storeID := storeIDRaw.(uuid.UUID)
+
+	settings, err := h.storeService.GetSettings(storeID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, apierror.JSONResponse(apierror.ErrInternalServer))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(settings, nil))
+}
+
+func (h *Handler) UpdateSettings(c *gin.Context) {
+	storeIDRaw, exists := c.Get("store_id")
+	if !exists {
+		c.JSON(http.StatusBadRequest, apierror.JSONResponse(
+			apierror.New("BAD_REQUEST", "Store scope is required for settings", nil),
+		))
+		return
+	}
+	storeID := storeIDRaw.(uuid.UUID)
+
+	var req UpdateSettingsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, apierror.JSONResponse(
+			apierror.New("VALIDATION_ERROR", "Validation failed", err.Error()),
+		))
+		return
+	}
+
+	settings, err := h.storeService.UpdateSettings(
+		storeID,
+		req.TaxRateDefault,
+		req.ReceiptHeader,
+		req.ReceiptFooter,
+		req.ReceiptLogoURL,
+		req.Currency,
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, apierror.JSONResponse(apierror.ErrInternalServer))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(settings, nil))
+}

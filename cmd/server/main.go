@@ -45,6 +45,7 @@ func main() {
 	err = db.AutoMigrate(
 		&company.Company{},
 		&store.Store{},
+		&store.StoreSetting{},
 		&terminal.Terminal{},
 		&auth.Permission{},
 		&auth.Role{},

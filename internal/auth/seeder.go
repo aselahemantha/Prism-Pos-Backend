@@ -23,6 +23,11 @@ func SeedRolesAndPermissions(db *gorm.DB) error {
 		{ID: "order:write", Description: "Create, edit, pay, and void orders"},
 		{ID: "sync:pull", Description: "Pull data from server for offline sync"},
 		{ID: "sync:push", Description: "Push offline changes to server"},
+		{ID: "crm:read", Description: "Read customer profile and loyalty points"},
+		{ID: "crm:write", Description: "Create/Modify/Delete customer profile"},
+		{ID: "settings:read", Description: "Read store settings"},
+		{ID: "settings:write", Description: "Update store settings"},
+		{ID: "report:read", Description: "Read sales, products, and inventory valuation reports"},
 	}
 
 	for _, p := range permissions {
@@ -73,6 +78,11 @@ func SeedRolesAndPermissions(db *gorm.DB) error {
 		{ID: "order:write"},
 		{ID: "sync:pull"},
 		{ID: "sync:push"},
+		{ID: "crm:read"},
+		{ID: "crm:write"},
+		{ID: "settings:read"},
+		{ID: "settings:write"},
+		{ID: "report:read"},
 	}
 	if err := db.Model(&managerRole).Association("Permissions").Replace(managerPermissions); err != nil {
 		return err
@@ -99,6 +109,9 @@ func SeedRolesAndPermissions(db *gorm.DB) error {
 		{ID: "order:write"},
 		{ID: "sync:pull"},
 		{ID: "sync:push"},
+		{ID: "crm:read"},
+		{ID: "crm:write"},
+		{ID: "settings:read"},
 	}
 	if err := db.Model(&cashierRole).Association("Permissions").Replace(cashierPermissions); err != nil {
 		return err

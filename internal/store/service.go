@@ -12,6 +12,8 @@ type Service interface {
 	ListStores(companyID uuid.UUID) ([]Store, error)
 	UpdateStore(id uuid.UUID, name string, address string, phone string, status string) (*Store, error)
 	DeleteStore(id uuid.UUID) error
+	GetSettings(storeID uuid.UUID) (*StoreSetting, error)
+	UpdateSettings(storeID uuid.UUID, taxRateDefault float64, receiptHeader string, receiptFooter string, receiptLogoURL string, currency string) (*StoreSetting, error)
 }
 
 type storeService struct {
@@ -80,4 +82,53 @@ func (s *storeService) UpdateStore(id uuid.UUID, name string, address string, ph
 
 func (s *storeService) DeleteStore(id uuid.UUID) error {
 	return s.repo.Delete(id)
+}
+
+func (s *storeService) GetSettings(storeID uuid.UUID) (*StoreSetting, error) {
+	settings, err := s.repo.GetSettings(storeID)
+	if err != nil {
+		// If not found, return default settings (don't save yet, or save and return)
+		// Let's create and save default settings
+		defaultSettings := &StoreSetting{
+			TaxRateDefault: 0.0,
+			Currency:       "USD",
+		}
+		defaultSettings.StoreID = storeID
+		defaultSettings.SyncVersion = 1
+
+		if err := s.repo.UpsertSettings(defaultSettings); err != nil {
+			return nil, err
+		}
+		return defaultSettings, nil
+	}
+	return settings, nil
+}
+
+func (s *storeService) UpdateSettings(storeID uuid.UUID, taxRateDefault float64, receiptHeader string, receiptFooter string, receiptLogoURL string, currency string) (*StoreSetting, error) {
+	settings, err := s.repo.GetSettings(storeID)
+	if err != nil {
+		settings = &StoreSetting{
+			TaxRateDefault: taxRateDefault,
+			ReceiptHeader:  receiptHeader,
+			ReceiptFooter:  receiptFooter,
+			ReceiptLogoURL: receiptLogoURL,
+			Currency:       currency,
+		}
+		settings.StoreID = storeID
+		settings.SyncVersion = 1
+	} else {
+		settings.TaxRateDefault = taxRateDefault
+		settings.ReceiptHeader = receiptHeader
+		settings.ReceiptFooter = receiptFooter
+		settings.ReceiptLogoURL = receiptLogoURL
+		if currency != "" {
+			settings.Currency = currency
+		}
+		settings.SyncVersion++
+	}
+
+	if err := s.repo.UpsertSettings(settings); err != nil {
+		return nil, err
+	}
+	return settings, nil
 }

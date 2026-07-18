@@ -3,6 +3,8 @@ package store
 import (
 	"time"
 
+	"prism-pos/internal/core/common"
+
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -23,6 +25,28 @@ type Store struct {
 
 // BeforeCreate hook generates a UUID v7 if one isn't already assigned
 func (s *Store) BeforeCreate(tx *gorm.DB) error {
+	if s.ID == uuid.Nil {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		s.ID = id
+	}
+	return nil
+}
+
+// StoreSetting represents a store's default tax rates, receipt templates, and currency
+type StoreSetting struct {
+	common.BaseModel
+	TaxRateDefault float64 `gorm:"type:numeric(5,2);default:0.0;not null" json:"tax_rate_default"`
+	ReceiptHeader  string  `gorm:"type:text" json:"receipt_header,omitempty"`
+	ReceiptFooter  string  `gorm:"type:text" json:"receipt_footer,omitempty"`
+	ReceiptLogoURL string  `gorm:"size:1024" json:"receipt_logo_url,omitempty"`
+	Currency       string  `gorm:"size:10;default:'USD';not null" json:"currency"`
+}
+
+// BeforeCreate hook generates a UUID v7 if one isn't already assigned
+func (s *StoreSetting) BeforeCreate(tx *gorm.DB) error {
 	if s.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
