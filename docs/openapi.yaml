@@ -646,9 +646,212 @@ paths:
         '200':
           description: Offline orders synchronized successfully
 
+  /stores/modules:
+    get:
+      summary: List feature modules and active status for active store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of store module statuses
+    put:
+      summary: Toggle module active status for store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [module_key, is_active]
+              properties:
+                module_key: { type: string, example: "restaurant" }
+                is_active: { type: boolean }
+      responses:
+        '200':
+          description: Module status updated successfully
+
+  /restaurant/floor-plans:
+    get:
+      summary: List floor plans with tables for store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of floor plans
+    post:
+      summary: Create new floor plan section
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '201':
+          description: Floor plan created
+
+  /restaurant/tables:
+    get:
+      summary: List all tables and occupancy statuses for active store
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: List of tables
+    post:
+      summary: Create dining table in a floor plan
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [floor_plan_id, name, capacity]
+              properties:
+                floor_plan_id: { type: string, format: uuid }
+                name: { type: string }
+                capacity: { type: integer }
+      responses:
+        '201':
+          description: Table created
+
+  /restaurant/tables/{id}/status:
+    put:
+      summary: Update table occupancy status (EMPTY, OCCUPIED, RESERVED)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [EMPTY, OCCUPIED, RESERVED] }
+      responses:
+        '200':
+          description: Table status updated
+
+  /restaurant/kitchen-tickets:
+    get:
+      summary: List active kitchen tickets (KOT) for Kitchen Display System (KDS)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: List of kitchen tickets
+    post:
+      summary: Submit kitchen order ticket (KOT) to kitchen
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, ticket_number, items]
+              properties:
+                order_id: { type: string, format: uuid }
+                ticket_number: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [product_id, product_name, quantity]
+                    properties:
+                      product_id: { type: string, format: uuid }
+                      product_name: { type: string }
+                      quantity: { type: number }
+                      notes: { type: string }
+      responses:
+        '201':
+          description: Kitchen ticket submitted
+
+  /restaurant/kitchen-tickets/{id}/status:
+    put:
+      summary: Update kitchen ticket preparation status (PENDING, COOKING, READY, SERVED)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: X-Store-ID
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [PENDING, COOKING, READY, SERVED] }
+      responses:
+        '200':
+          description: Kitchen ticket status updated
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
