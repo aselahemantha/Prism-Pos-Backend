@@ -109,7 +109,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, rdb *redis.Client) *gin.Engine
 		rbacMiddleware := auth.RequirePermissions
 
 		company.RegisterRoutes(v1, companyHandler, authMiddleware, rbacMiddleware, cfg)
-		store.RegisterRoutes(v1, storeHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
+		store.RegisterRoutes(v1, storeHandler, authMiddleware, storeIDMiddleware, rbacMiddleware)
 		terminal.RegisterRoutes(v1, terminalHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		catalog.RegisterRoutes(v1, catalogHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		inventory.RegisterRoutes(v1, inventoryHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
@@ -121,7 +121,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, rdb *redis.Client) *gin.Engine
 		// Restaurant module (guarded by active module middleware)
 		restaurantGroup := v1.Group("")
 		restaurantGroup.Use(middleware.RequireActiveModule(db, "restaurant"))
-		restaurant.RegisterRoutes(restaurantGroup, restaurantHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
+		restaurant.RegisterRoutes(restaurantGroup, restaurantHandler, authMiddleware, storeIDMiddleware, rbacMiddleware)
 
 		v1.GET("/ping", func(c *gin.Context) {
 			c.JSON(http.StatusOK, response.Success("pong", nil))

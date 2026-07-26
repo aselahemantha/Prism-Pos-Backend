@@ -68,7 +68,7 @@ type OrderItem struct {
 }
 
 // BeforeCreate hook generates a UUID v7 for OrderItem
-func (oi *OrderItem) BeforeCreate(tx *gorm.DB) error {
+func (oi *OrderItem) BeforeCreate(_ *gorm.DB) error {
 	if oi.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
@@ -92,7 +92,7 @@ type Payment struct {
 }
 
 // BeforeCreate hook generates a UUID v7 for Payment
-func (p *Payment) BeforeCreate(tx *gorm.DB) error {
+func (p *Payment) BeforeCreate(_ *gorm.DB) error {
 	if p.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {

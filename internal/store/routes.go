@@ -1,8 +1,6 @@
 package store
 
 import (
-	"prism-pos/internal/platform/config"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,7 +11,6 @@ func RegisterRoutes(
 	authMiddleware gin.HandlerFunc,
 	storeIDMiddleware gin.HandlerFunc,
 	rbacMiddleware func(perms ...string) gin.HandlerFunc,
-	cfg *config.Config,
 ) {
 	storeGroup := rg.Group("/stores")
 	storeGroup.Use(authMiddleware)

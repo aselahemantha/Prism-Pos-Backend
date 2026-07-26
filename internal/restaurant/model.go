@@ -49,7 +49,7 @@ type KitchenTicketItem struct {
 }
 
 // BeforeCreate hook generates a UUID v7 for KitchenTicketItem
-func (ki *KitchenTicketItem) BeforeCreate(tx *gorm.DB) error {
+func (ki *KitchenTicketItem) BeforeCreate(_ *gorm.DB) error {
 	if ki.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {

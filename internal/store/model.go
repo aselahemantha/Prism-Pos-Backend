@@ -24,7 +24,7 @@ type Store struct {
 }
 
 // BeforeCreate hook generates a UUID v7 if one isn't already assigned
-func (s *Store) BeforeCreate(tx *gorm.DB) error {
+func (s *Store) BeforeCreate(_ *gorm.DB) error {
 	if s.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
@@ -46,7 +46,7 @@ type StoreSetting struct {
 }
 
 // BeforeCreate hook generates a UUID v7 if one isn't already assigned
-func (s *StoreSetting) BeforeCreate(tx *gorm.DB) error {
+func (s *StoreSetting) BeforeCreate(_ *gorm.DB) error {
 	if s.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
@@ -66,7 +66,7 @@ type StoreModule struct {
 }
 
 // BeforeCreate hook generates a UUID v7 if one isn't already assigned
-func (sm *StoreModule) BeforeCreate(tx *gorm.DB) error {
+func (sm *StoreModule) BeforeCreate(_ *gorm.DB) error {
 	if sm.ID == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
