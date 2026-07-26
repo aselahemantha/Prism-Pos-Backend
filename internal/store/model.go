@@ -56,3 +56,23 @@ func (s *StoreSetting) BeforeCreate(tx *gorm.DB) error {
 	}
 	return nil
 }
+
+// StoreModule maps active modules to a specific store
+type StoreModule struct {
+	common.BaseModel
+	StoreID   uuid.UUID `gorm:"type:uuid;uniqueIndex:idx_store_module;not null" json:"store_id"`
+	ModuleKey string    `gorm:"size:100;uniqueIndex:idx_store_module;not null" json:"module_key"` // e.g. "retail", "restaurant"
+	IsActive  bool      `gorm:"default:true;not null" json:"is_active"`
+}
+
+// BeforeCreate hook generates a UUID v7 if one isn't already assigned
+func (sm *StoreModule) BeforeCreate(tx *gorm.DB) error {
+	if sm.ID == uuid.Nil {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		sm.ID = id
+	}
+	return nil
+}

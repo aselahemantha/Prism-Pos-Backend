@@ -12,6 +12,7 @@ import (
 	"prism-pos/internal/platform/config"
 	"prism-pos/internal/platform/middleware"
 	"prism-pos/internal/report"
+	"prism-pos/internal/restaurant"
 	"prism-pos/internal/store"
 	"prism-pos/internal/sync"
 	"prism-pos/internal/terminal"
@@ -92,6 +93,10 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, rdb *redis.Client) *gin.Engine
 	reportService := report.NewService(reportRepo)
 	reportHandler := report.NewHandler(reportService)
 
+	restaurantRepo := restaurant.NewRepository(db)
+	restaurantService := restaurant.NewService(restaurantRepo)
+	restaurantHandler := restaurant.NewHandler(restaurantService)
+
 	// API version v1 group
 	v1 := r.Group("/api/v1")
 	{
@@ -112,6 +117,11 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, rdb *redis.Client) *gin.Engine
 		sync.RegisterRoutes(v1, syncHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		crm.RegisterRoutes(v1, crmHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 		report.RegisterRoutes(v1, reportHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
+
+		// Restaurant module (guarded by active module middleware)
+		restaurantGroup := v1.Group("")
+		restaurantGroup.Use(middleware.RequireActiveModule(db, "restaurant"))
+		restaurant.RegisterRoutes(restaurantGroup, restaurantHandler, authMiddleware, storeIDMiddleware, rbacMiddleware, cfg)
 
 		v1.GET("/ping", func(c *gin.Context) {
 			c.JSON(http.StatusOK, response.Success("pong", nil))

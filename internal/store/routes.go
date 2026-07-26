@@ -22,6 +22,10 @@ func RegisterRoutes(
 		storeGroup.GET("/settings", storeIDMiddleware, rbacMiddleware("settings:read"), h.GetSettings)
 		storeGroup.PUT("/settings", storeIDMiddleware, rbacMiddleware("settings:write"), h.UpdateSettings)
 
+		// Modules endpoints
+		storeGroup.GET("/modules", storeIDMiddleware, rbacMiddleware("settings:read"), h.ListModules)
+		storeGroup.PUT("/modules", storeIDMiddleware, rbacMiddleware("settings:write"), h.UpdateModule)
+
 		storeGroup.POST("", rbacMiddleware("store:write"), h.CreateStore)
 		storeGroup.GET("/:id", rbacMiddleware("store:read"), h.GetStore)
 		storeGroup.PUT("/:id", rbacMiddleware("store:write"), h.UpdateStore)

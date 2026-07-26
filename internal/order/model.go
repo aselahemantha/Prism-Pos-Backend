@@ -38,6 +38,12 @@ type Order struct {
 	ReceiptURL     string      `gorm:"size:1024" json:"receipt_url,omitempty"`
 	Items          []OrderItem `gorm:"foreignKey:OrderID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"items"`
 	Payments       []Payment   `gorm:"foreignKey:OrderID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"payments"`
+
+	// Restaurant extensions
+	TableID       *uuid.UUID `gorm:"type:uuid;index" json:"table_id,omitempty"`
+	ServiceCharge float64    `gorm:"type:numeric(10,2);default:0.0;not null" json:"service_charge"`
+	TipsAmount    float64    `gorm:"type:numeric(10,2);default:0.0;not null" json:"tips_amount"`
+	GuestCount    int        `gorm:"default:0;not null" json:"guest_count"`
 }
 
 // OrderItem represents a line item in an order

@@ -19,6 +19,8 @@ type Repository interface {
 	Delete(id uuid.UUID) error
 	GetSettings(storeID uuid.UUID) (*StoreSetting, error)
 	UpsertSettings(settings *StoreSetting) error
+	ListModules(storeID uuid.UUID) ([]StoreModule, error)
+	UpsertModule(storeModule *StoreModule) error
 }
 
 type gormRepository struct {
@@ -75,4 +77,26 @@ func (r *gormRepository) UpsertSettings(settings *StoreSetting) error {
 		return r.db.Model(&StoreSetting{}).Where("store_id = ?", settings.StoreID).Updates(settings).Error
 	}
 	return r.db.Create(settings).Error
+}
+
+func (r *gormRepository) ListModules(storeID uuid.UUID) ([]StoreModule, error) {
+	var modules []StoreModule
+	err := r.db.Where("store_id = ?", storeID).Find(&modules).Error
+	return modules, err
+}
+
+func (r *gormRepository) UpsertModule(storeModule *StoreModule) error {
+	var count int64
+	err := r.db.Model(&StoreModule{}).
+		Where("store_id = ? AND module_key = ?", storeModule.StoreID, storeModule.ModuleKey).
+		Count(&count).Error
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return r.db.Model(&StoreModule{}).
+			Where("store_id = ? AND module_key = ?", storeModule.StoreID, storeModule.ModuleKey).
+			Updates(map[string]interface{}{"is_active": storeModule.IsActive, "sync_version": storeModule.SyncVersion + 1}).Error
+	}
+	return r.db.Create(storeModule).Error
 }

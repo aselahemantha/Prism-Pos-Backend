@@ -18,6 +18,7 @@ import (
 	"prism-pos/internal/platform/database"
 	"prism-pos/internal/platform/logger"
 	"prism-pos/internal/platform/router"
+	"prism-pos/internal/restaurant"
 	"prism-pos/internal/store"
 	"prism-pos/internal/sync"
 	"prism-pos/internal/terminal"
@@ -46,6 +47,7 @@ func main() {
 		&company.Company{},
 		&store.Store{},
 		&store.StoreSetting{},
+		&store.StoreModule{},
 		&terminal.Terminal{},
 		&auth.Permission{},
 		&auth.Role{},
@@ -60,6 +62,10 @@ func main() {
 		&order.OrderItem{},
 		&order.Payment{},
 		&sync.DeviceSyncAudit{},
+		&restaurant.FloorPlan{},
+		&restaurant.Table{},
+		&restaurant.KitchenTicket{},
+		&restaurant.KitchenTicketItem{},
 	)
 	if err != nil {
 		logger.Fatal(err, "Database migration failed")

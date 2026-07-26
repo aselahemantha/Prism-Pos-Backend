@@ -262,3 +262,54 @@ func (h *Handler) UpdateSettings(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.Success(settings, nil))
 }
+
+type UpdateModuleRequest struct {
+	ModuleKey string `json:"module_key" binding:"required"`
+	IsActive  *bool  `json:"is_active" binding:"required"`
+}
+
+func (h *Handler) ListModules(c *gin.Context) {
+	storeIDRaw, exists := c.Get("store_id")
+	if !exists {
+		c.JSON(http.StatusBadRequest, apierror.JSONResponse(
+			apierror.New("BAD_REQUEST", "Store scope is required for modules", nil),
+		))
+		return
+	}
+	storeID := storeIDRaw.(uuid.UUID)
+
+	modules, err := h.storeService.ListModules(storeID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, apierror.JSONResponse(apierror.ErrInternalServer))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(modules, nil))
+}
+
+func (h *Handler) UpdateModule(c *gin.Context) {
+	storeIDRaw, exists := c.Get("store_id")
+	if !exists {
+		c.JSON(http.StatusBadRequest, apierror.JSONResponse(
+			apierror.New("BAD_REQUEST", "Store scope is required for modules", nil),
+		))
+		return
+	}
+	storeID := storeIDRaw.(uuid.UUID)
+
+	var req UpdateModuleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, apierror.JSONResponse(
+			apierror.New("VALIDATION_ERROR", "Validation failed", err.Error()),
+		))
+		return
+	}
+
+	module, err := h.storeService.UpdateModule(storeID, req.ModuleKey, *req.IsActive)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, apierror.JSONResponse(apierror.ErrInternalServer))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.Success(module, nil))
+}

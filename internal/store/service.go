@@ -14,6 +14,8 @@ type Service interface {
 	DeleteStore(id uuid.UUID) error
 	GetSettings(storeID uuid.UUID) (*StoreSetting, error)
 	UpdateSettings(storeID uuid.UUID, taxRateDefault float64, receiptHeader string, receiptFooter string, receiptLogoURL string, currency string) (*StoreSetting, error)
+	ListModules(storeID uuid.UUID) ([]StoreModule, error)
+	UpdateModule(storeID uuid.UUID, moduleKey string, isActive bool) (*StoreModule, error)
 }
 
 type storeService struct {
@@ -131,4 +133,26 @@ func (s *storeService) UpdateSettings(storeID uuid.UUID, taxRateDefault float64,
 		return nil, err
 	}
 	return settings, nil
+}
+
+func (s *storeService) ListModules(storeID uuid.UUID) ([]StoreModule, error) {
+	return s.repo.ListModules(storeID)
+}
+
+func (s *storeService) UpdateModule(storeID uuid.UUID, moduleKey string, isActive bool) (*StoreModule, error) {
+	if moduleKey == "" {
+		return nil, errors.New("module key cannot be empty")
+	}
+
+	sm := &StoreModule{
+		StoreID:   storeID,
+		ModuleKey: moduleKey,
+		IsActive:  isActive,
+	}
+
+	if err := s.repo.UpsertModule(sm); err != nil {
+		return nil, err
+	}
+
+	return sm, nil
 }
